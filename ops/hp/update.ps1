@@ -46,8 +46,8 @@ try {
     Push-Location $source
     try {
       $revision=(& git.exe rev-parse HEAD).Trim()
-      Run 'npm.cmd' @('install','--no-audit','--no-fund')
-      Run 'npm.cmd' @('--prefix','cli','install','--no-audit','--no-fund')
+      Run 'npm.cmd' @('install','--no-audit','--no-fund','--fetch-retries=5','--maxsockets=5')
+      Run 'npm.cmd' @('--prefix','cli','install','--no-audit','--no-fund','--fetch-retries=5','--maxsockets=5')
       Run 'npm.cmd' @('run','cli:pack')
     } finally { Pop-Location }
     Move-Item (Join-Path $source '9router-*.tgz') $run

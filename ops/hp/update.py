@@ -10,20 +10,22 @@ import sys
 
 def command_script(args):
     if args.mode == 'status':
-        return r'''$ErrorActionPreference='Stop'
+        return r'''$ProgressPreference='SilentlyContinue'
+$ErrorActionPreference='Stop'
 $p=Join-Path $env:USERPROFILE '9router-maintenance\current.json'
 if (Test-Path $p) { Get-Content $p }
 (Invoke-WebRequest http://127.0.0.1:20128/api/health -UseBasicParsing -TimeoutSec 10).StatusCode
 '''
     config = base64.b64encode(json.dumps({'branch': args.branch, 'repository': args.repository}).encode()).decode()
     source = base64.b64encode(Path(__file__).with_name('update.ps1').read_bytes()).decode()
-    return f'''$ErrorActionPreference='Stop'
+    return f'''$ProgressPreference='SilentlyContinue'
+$ErrorActionPreference='Stop'
 $c=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{config}')) | ConvertFrom-Json
 $s=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{source}'))
 try {{
   if ('{args.mode}' -eq 'latest') {{ & ([scriptblock]::Create($s)) -Latest }}
   else {{ & ([scriptblock]::Create($s)) -Branch $c.branch -Repository $c.repository }}
-}} catch {{ Write-Error $_; exit 1 }}
+}} catch {{ [Console]::Error.WriteLine($_.Exception.Message); exit 1 }}
 '''
 
 
