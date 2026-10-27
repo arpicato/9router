@@ -36,13 +36,13 @@ def main():
     args = parser.parse_args()
     if (args.mode == 'branch') != bool(args.branch):
         parser.error('supply a branch name only with branch mode')
-    bootstrap = '$s=[Console]::In.ReadToEnd(); & ([scriptblock]::Create($s))'
+    bootstrap = '$s=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadLine())); & ([scriptblock]::Create($s))'
     encoded = base64.b64encode(bootstrap.encode('utf-16le')).decode()
     command = ['ssh', '-F', '/dev/null', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15',
                '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=6', args.host,
                'powershell.exe -NoProfile -NonInteractive -EncodedCommand ' + encoded]
     try:
-        return subprocess.run(command, input=command_script(args).encode(), timeout=7200).returncode
+        return subprocess.run(command, input=base64.b64encode(command_script(args).encode()) + b"\n", timeout=7200).returncode
     except subprocess.TimeoutExpired:
         print('SSH timed out; inspect the remote maintenance logs before retrying.', file=sys.stderr)
         return 124
